@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>mknk USB Viewer Portable</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b91d1'/%3E%3Cpath d='M32 10v36m0 0c0 7-6 9-11 9m11-18-10-9m10 2 10-9M28 10h8l-4-6z' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='28' r='4' fill='white'/%3E%3Crect x='39' y='17' width='7' height='7' rx='1' fill='white'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #edf2f7;
+      --panel: #ffffff;
+      --panel-2: #f7f9fc;
+      --text: #172033;
+      --muted: #64748b;
+      --line: #dce4ee;
+      --accent: #087fc1;
+      --accent-2: #14b8a6;
+      --accent-soft: #e0f4fb;
+      --danger: #c2414b;
+      --shadow: 0 12px 30px rgba(24, 39, 75, .10);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10151e;
+        --panel: #171e29;
+        --panel-2: #1d2633;
+        --text: #e7edf5;
+        --muted: #9baabd;
+        --line: #2d3949;
+        --accent: #3bb7ef;
+        --accent-2: #35d1bf;
+        --accent-soft: #173849;
+        --shadow: 0 12px 30px rgba(0, 0, 0, .28);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Noto Sans JP", "Yu Gothic UI", sans-serif;
+      overflow: hidden;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto; }
+    header {
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px;
+      color: #fff;
+      background: linear-gradient(120deg, #087fc1, #10a7c0 58%, #16aa99);
+      box-shadow: 0 4px 18px rgba(0, 70, 120, .18);
+      z-index: 2;
+    }
+    .logo {
+      width: 46px; height: 46px; flex: 0 0 auto;
+      border-radius: 13px;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.26);
+    }
+    .logo svg { width: 30px; height: 30px; }
+    .title { min-width: 0; }
+    .title h1 { margin: 0; font-size: 20px; letter-spacing: .01em; }
+    .title p { margin: 2px 0 0; opacity: .84; font-size: 12px; }
+    .header-spacer { flex: 1; }
+    .local-badge {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 700;
+      padding: 7px 10px; border-radius: 999px;
+      background: rgba(0,0,0,.13);
+    }
+    .local-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9effdf; box-shadow: 0 0 0 3px rgba(158,255,223,.18); }
+    .header-btn {
+      border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.14);
+      padding: 8px 11px; border-radius: 9px;
+      cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .header-btn:hover { background: rgba(255,255,255,.23); }
+    .header-btn.danger:hover { background: rgba(130,15,25,.4); }
+    .toolbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .search-wrap { flex: 1; position: relative; max-width: 720px; }
+    .search-wrap span { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+    #search {
+      width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--panel-2); color: var(--text); padding: 0 12px 0 38px; outline: none;
+    }
+    #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+    .check { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .main { min-height: 0; display: grid; grid-template-columns: minmax(315px, 38%) 1fr; gap: 12px; padding: 12px; }
+    .panel { min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .tree-panel { display: grid; grid-template-rows: auto 1fr; }
+    .panel-heading { padding: 11px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+    .count { margin-left: auto; color: var(--muted); font-weight: 600; }
+    #tree { min-height: 0; overflow: auto; padding: 7px; }
+    .device-row {
+      width: 100%; display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 8px;
+      align-items: center; border: 0; border-radius: 9px; background: transparent; text-align: left;
+      padding: 8px 9px; cursor: pointer; margin: 1px 0;
+    }
+    .device-row:hover { background: var(--panel-2); }
+    .device-row.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .device-icon { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .device-icon.hub { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 13%, transparent); }
+    .device-main { min-width: 0; }
+    .device-name { display: block; font-size: 13px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .device-meta { display: block; color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .speed { color: var(--muted); border: 1px solid var(--line); border-radius: 999px; font-size: 10px; padding: 3px 6px; white-space: nowrap; }
+    .details { display: grid; grid-template-rows: auto auto 1fr; }
+    .device-title { padding: 15px 18px 11px; min-height: 72px; }
+    .device-title h2 { margin: 0; font-size: 19px; }
+    .device-title p { margin: 4px 0 0; color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .tabs { display: flex; overflow-x: auto; padding: 0 10px; border-bottom: 1px solid var(--line); }
+    .tab { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 10px 12px 8px; cursor: pointer; white-space: nowrap; color: var(--muted); font-weight: 700; font-size: 12px; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .detail-body { min-height: 0; overflow: auto; padding: 16px 18px 22px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .info-group { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; margin-bottom: 13px; }
+    .info-group h3 { margin: 0; padding: 9px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 12px; }
+    dl { margin: 0; }
+    .info-row { display: grid; grid-template-columns: minmax(130px, 31%) 1fr; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); }
+    .info-row:first-child { border-top: 0; }
+    dt { color: var(--muted); font-size: 12px; }
+    dd { margin: 0; font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; }
+    .loading { color: var(--muted); display: flex; gap: 9px; align-items: center; }
+    .spinner { width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { rotate: 360deg; } }
+    .empty { display: grid; place-items: center; height: 100%; min-height: 180px; color: var(--muted); text-align: center; padding: 25px; }
+    footer { display: flex; align-items: center; gap: 12px; padding: 7px 14px; background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    #status { flex: 1; }
+    .mini-btn { border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 8px; padding: 5px 9px; cursor: pointer; font-size: 11px; }
+    .mini-btn:hover { border-color: var(--accent); }
+    #toast { position: fixed; left: 50%; bottom: 42px; translate: -50% 20px; opacity: 0; pointer-events: none; background: #172033; color: #fff; padding: 9px 14px; border-radius: 9px; box-shadow: var(--shadow); transition: .2s ease; font-size: 12px; z-index: 20; }
+    #toast.show { opacity: 1; translate: -50% 0; }
+    #ended { position: fixed; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--bg) 92%, transparent); z-index: 50; }
+    #ended.show { display: grid; }
+    .ended-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 28px; text-align: center; max-width: 430px; }
+    .ended-card h2 { margin-top: 0; }
+    @media (max-width: 820px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 42%) 1fr; }
+      .local-badge { display: none; }
+      .header-btn span { display: none; }
+      .check { font-size: 0; }
+      .check span { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M32 10v36m0 0c0 7-6 9-11 9m11-18-10-9m10 2 10-9M28 10h8l-4-6z" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="28" r="4" fill="currentColor"/><rect x="39" y="17" width="7" height="7" rx="1" fill="currentColor"/></svg>
+      </div>
+      <div class="title"><h1>mknk USB Viewer</h1><p>Portable for Linux Mint — インストール不要版</p></div>
+      <div class="header-spacer"></div>
+      <div class="local-badge">ローカル専用</div>
+      <button class="header-btn" id="refresh" title="再読込 (F5)">↻ <span>再読込</span></button>
+      <button class="header-btn" id="export" title="JSONレポート保存 (Ctrl+S)">⇩ <span>保存</span></button>
+      <button class="header-btn danger" id="quit" title="アプリを終了">× <span>終了</span></button>
+    </header>
+    <div class="toolbar">
+      <div class="search-wrap"><span>⌕</span><input id="search" type="search" autocomplete="off" placeholder="製品名、VID:PID、ドライバーで絞り込み" aria-label="USBデバイスを検索"></div>
+      <label class="check"><input id="showHubs" type="checkbox" checked><span>ルートハブを表示</span></label>
+    </div>
+    <main class="main">
+      <section class="panel tree-panel">
+        <div class="panel-heading">USB接続ツリー <span class="count" id="count">確認中…</span></div>
+        <div id="tree" role="tree" aria-label="USB接続ツリー"></div>
+      </section>
+      <section class="panel details">
+        <div class="device-title"><h2 id="deviceName">USBデバイスを確認しています…</h2><p id="deviceId"></p></div>
+        <nav class="tabs" aria-label="詳細表示">
+          <button class="tab active" data-tab="overview">概要</button>
+          <button class="tab" data-tab="interfaces">IF・エンドポイント</button>
+          <button class="tab" data-tab="descriptors">USB記述子</button>
+          <button class="tab" data-tab="udev">udev</button>
+          <button class="tab" data-tab="sysfs">sysfs</button>
+        </nav>
+        <div class="detail-body">
+          <div class="tab-page active" id="page-overview"></div>
+          <div class="tab-page" id="page-interfaces"><pre></pre></div>
+          <div class="tab-page" id="page-descriptors"><pre></pre></div>
+          <div class="tab-page" id="page-udev"><pre></pre></div>
+          <div class="tab-page" id="page-sysfs"><pre></pre></div>
+        </div>
+      </section>
+    </main>
+    <footer><span id="status">起動中…</span><button class="mini-btn" id="copy">表示中のタブをコピー</button><span>自動再読込 2.5秒</span></footer>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="ended"><div class="ended-card"><h2>mknk USB Viewerを終了しました</h2><p>このタブを閉じてください。</p></div></div>
+  <script>
+    "use strict";
+    const token = new URLSearchParams(location.search).get("token") || "";
+    const $ = id => document.getElementById(id);
+    const state = { data: null, selected: null, selectedIdentity: null, query: "", tab: "overview", loading: false, toastTimer: 0 };
+
+    async function api(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      headers.set("X-Mknk-Token", token);
+      const response = await fetch(path, {...options, headers, cache: "no-store"});
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }
+    function displayName(d) { return d.product || (d.is_root_hub ? `USBルートハブ (Bus ${d.bus_number || "?"})` : (d.manufacturer ? `${d.manufacturer} USBデバイス` : "名称不明のUSBデバイス")); }
+    function vidpid(d) { return `${d.vendor_id || "????"}:${d.product_id || "????"}`; }
+    function shortSpeed(value) { const m = /\(([^)]+)\)$/.exec(value || ""); return m ? m[1] : (value || "不明"); }
+    function deviceIcon(isHub) { return isHub ? "⌘" : "⌁"; }
+    function matches(d) {
+      if (!state.query) return true;
+      return [displayName(d), d.manufacturer, d.serial, vidpid(d), d.driver, d.class_description, d.sys_name, d.speed_description]
+        .join(" ").toLocaleLowerCase("ja").includes(state.query);
+    }
+    function make(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+    function showToast(message) { const toast = $("toast"); toast.textContent = message; toast.classList.add("show"); clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => toast.classList.remove("show"), 2600); }
+
+    function renderTree() {
+      const tree = $("tree"); tree.replaceChildren();
+      if (!state.data) return;
+      const devices = state.data.devices;
+      const map = new Map(devices.map(d => [d.sys_name, d]));
+      const children = new Map();
+      devices.forEach(d => { const key = d.parent_key || ""; if (!children.has(key)) children.set(key, []); children.get(key).push(d); });
+      const sort = rows => rows.sort((a,b) => a.sys_name.localeCompare(b.sys_name, undefined, {numeric:true}));
+      children.forEach(sort);
+      const matching = new Set(devices.filter(matches).map(d => d.sys_name));
+      const visible = new Set(matching);
+      matching.forEach(key => { let d = map.get(key); while (d && d.parent_key) { visible.add(d.parent_key); d = map.get(d.parent_key); } });
+      const showHubs = $("showHubs").checked;
+      let rowCount = 0;
+      function append(d, depth) {
+        if (state.query && !visible.has(d.sys_name)) return;
+        if (d.is_root_hub && !showHubs) { (children.get(d.sys_name) || []).forEach(c => append(c, depth)); return; }
+        const row = make("button", "device-row" + (state.selected === d.sys_name ? " selected" : ""));
+        row.type = "button"; row.setAttribute("role", "treeitem"); row.setAttribute("aria-selected", state.selected === d.sys_name ? "true" : "false");
+        row.style.paddingLeft = `${9 + depth * 18}px`;
+        const icon = make("span", "device-icon" + (d.is_root_hub ? " hub" : ""), deviceIcon(d.is_root_hub));
+        const main = make("span", "device-main"); main.append(make("span", "device-name", displayName(d)), make("span", "device-meta", `${vidpid(d)} • ${d.sys_name} • ${d.driver || "未割当"}`));
+        row.append(icon, main, make("span", "speed", shortSpeed(d.speed_description)));
+        row.addEventListener("click", () => selectDevice(d.sys_name));
+        tree.append(row); rowCount++;
+        (children.get(d.sys_name) || []).forEach(c => append(c, depth + 1));
+      }
+      (children.get("") || []).forEach(d => append(d, 0));
+      if (!rowCount) tree.append(make("div", "empty", state.query ? "検索条件に一致するUSBデバイスはありません。" : "USBデバイスが見つかりません。"));
+      const physical = devices.filter(d => !d.is_root_hub).length;
+      $("count").textContent = `${physical}台`;
+    }
+
+    function infoGroup(title, rows) {
+      const group = make("section", "info-group"); group.append(make("h3", "", title));
+      const dl = document.createElement("dl");
+      rows.forEach(([key,value]) => { const row = make("div", "info-row"); row.append(make("dt", "", key), make("dd", "", value ?? "不明")); dl.append(row); });
+      group.append(dl); return group;
+    }
+    function renderOverview(d) {
+      const page = $("page-overview"); page.replaceChildren(
+        infoGroup("デバイス", [["製品名",displayName(d)],["製造元",d.manufacturer||"不明"],["シリアル番号",d.serial||"なし／非公開"],["VID:PID",vidpid(d)],["USBバージョン",d.usb_version||"不明"],["デバイス版",d.device_version||"不明"]]),
+        infoGroup("接続", [["バス／デバイス",`${d.bus_number||"?"} / ${d.device_number||"?"}`],["ポート経路",d.port_chain||"不明"],["速度",d.speed_description||"不明"],["取り外し属性",d.removable||"不明"],["認証状態",d.authorized==="1"?"許可":(d.authorized==="0"?"無効":"不明")]]),
+        infoGroup("クラスとドライバー", [["デバイスクラス",`${d.class_description} (0x${d.device_class||"??"})`],["サブクラス",`0x${d.device_subclass||"??"}`],["プロトコル",`0x${d.device_protocol||"??"}`],["ドライバー",d.driver||"未割り当て"],["インターフェース数",String(d.interfaces.length)]]),
+        infoGroup("電源", [["給電方式",d.power_mode||"不明"],["最大消費電流",d.max_power||"不明"],["リモートウェイク",d.remote_wakeup?"対応":"なし／未報告"]]),
+        infoGroup("Linux識別情報", [["sysfs名",d.sys_name],["sysfsパス",d.sysfs_path],["EP0最大パケット",`${d.max_packet_size_0||"不明"} bytes`],["構成数／使用中",`${d.configuration_count||"?"} / ${d.active_configuration||"?"}`]])
+      );
+    }
+    function interfacesText(d) {
+      if (!d.interfaces.length) return "インターフェース情報はありません。";
+      const out = [];
+      d.interfaces.forEach((it,i) => {
+        out.push(`インターフェース ${i+1}: ${it.sys_name}`,`  番号／代替設定     ${it.interface_number||"?"} / ${it.alternate_setting||"0"}`,`  クラス             ${it.class_description} (0x${it.class_code||"??"})`,`  サブクラス         0x${it.subclass_code||"??"}`,`  プロトコル         0x${it.protocol_code||"??"}`,`  ドライバー         ${it.driver||"未割り当て"}`,`  modalias           ${it.modalias||"なし"}`);
+        if (it.endpoints.length) { out.push("  エンドポイント"); it.endpoints.forEach(ep => out.push(`    ${ep.sys_name}: Address 0x${ep.address||"??"}, ${ep.direction}, ${ep.transfer_type}, 最大パケット 0x${ep.max_packet_size||"????"}, 間隔 ${ep.interval||"?"}`)); }
+        else out.push("  エンドポイント     なし／取得不能");
+        out.push("");
+      });
+      return out.join("\n").trimEnd();
+    }
+    function loading(pageId, message) { const page = $(pageId); const holder = make("div", "loading"); holder.append(make("span", "spinner"), make("span", "", message)); page.replaceChildren(holder); }
+    function setPre(pageId, text) { const page = $(pageId); const pre = document.createElement("pre"); pre.textContent = text || "情報はありません。"; page.replaceChildren(pre); }
+
+    async function selectDevice(key, forceDetail = false) {
+      if (!state.data) return;
+      const d = state.data.devices.find(x => x.sys_name === key);
+      if (!d) return;
+      const identity = `${d.sys_name}:${d.bus_number}:${d.device_number}`;
+      const detailChanged = forceDetail || state.selectedIdentity !== identity;
+      state.selected = key; state.selectedIdentity = identity;
+      $("deviceName").textContent = displayName(d); $("deviceId").textContent = `${vidpid(d)}  •  ${d.sys_name}  •  ${d.speed_description||"速度不明"}`;
+      renderTree(); renderOverview(d); setPre("page-interfaces", interfacesText(d));
+      if (!detailChanged) return;
+      loading("page-descriptors", "USB記述子を読み込んでいます…"); loading("page-udev", "udev情報を読み込んでいます…"); loading("page-sysfs", "sysfs属性を読み込んでいます…");
+      try {
+        const details = await api(`/api/details?key=${encodeURIComponent(key)}`);
+        if (details.error) throw new Error(details.error);
+        if (state.selected !== key) return;
+        setPre("page-descriptors", details.lsusb);
+        setPre("page-udev", details.udev);
+        const width = Math.min(36, Math.max(0, ...Object.keys(details.sysfs).map(k => k.length)));
+        setPre("page-sysfs", Object.entries(details.sysfs).map(([k,v]) => `${k.padEnd(width)} : ${String(v).replaceAll("\n","\n"+" ".repeat(width+3))}`).join("\n"));
+      } catch (error) {
+        const message = `詳細情報を取得できませんでした: ${error.message}`;
+        setPre("page-descriptors", message); setPre("page-udev", message); setPre("page-sysfs", message);
+      }
+    }
+
+    async function refresh(manual = false) {
+      if (state.loading) return;
+      state.loading = true;
+      try {
+        const data = await api("/api/devices"); state.data = data;
+        if (!state.selected || !data.devices.some(d => d.sys_name === state.selected)) state.selected = (data.devices.find(d => !d.is_root_hub) || data.devices[0] || {}).sys_name || null;
+        renderTree();
+        if (state.selected) await selectDevice(state.selected, manual); else { $("deviceName").textContent="USBデバイスが見つかりません"; $("deviceId").textContent=""; $("page-overview").replaceChildren(make("div","empty","USB機器を接続して再読込してください。")); }
+        const physical = data.devices.filter(d => !d.is_root_hub).length, hubs = data.devices.length - physical;
+        $("status").textContent = `USB機器 ${physical}台・ルートハブ ${hubs}台  |  最終確認 ${new Date().toLocaleTimeString("ja-JP")}`;
+        if (manual) showToast("USB情報を再読込しました");
+      } catch (error) { $("status").textContent = `USB情報を取得できません: ${error.message}`; if (manual) showToast("再読込に失敗しました"); }
+      finally { state.loading = false; }
+    }
+    function switchTab(name) { state.tab=name; document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active",x.dataset.tab===name)); document.querySelectorAll(".tab-page").forEach(x => x.classList.toggle("active",x.id===`page-${name}`)); }
+    function exportReport() { if (!state.data) return; const blob=new Blob([JSON.stringify(state.data,null,2)+"\n"],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`usb-report-${new Date().toISOString().replaceAll(/[:.]/g,"-")}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); showToast("JSONレポートを保存しました"); }
+    async function copyCurrent() { const page=$(`page-${state.tab}`); const text=page.innerText; if (!text) return; try { await navigator.clipboard.writeText(text); } catch { const area=document.createElement("textarea"); area.value=text; document.body.append(area); area.select(); document.execCommand("copy"); area.remove(); } showToast("表示中の内容をコピーしました"); }
+    async function quitApp() { if (!confirm("mknk USB Viewerを終了しますか？")) return; try { await api("/api/quit",{method:"POST"}); } catch {} $("ended").classList.add("show"); }
+
+    $("refresh").addEventListener("click",()=>refresh(true)); $("export").addEventListener("click",exportReport); $("quit").addEventListener("click",quitApp); $("copy").addEventListener("click",copyCurrent);
+    $("search").addEventListener("input",e=>{state.query=e.target.value.trim().toLocaleLowerCase("ja");renderTree();}); $("showHubs").addEventListener("change",renderTree);
+    document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>switchTab(tab.dataset.tab)));
+    document.addEventListener("keydown",e=>{ if(e.key==="F5"){e.preventDefault();refresh(true);} if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("search").focus();$("search").select();} if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();exportReport();} if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"&&!getSelection().toString()){e.preventDefault();copyCurrent();} });
+    refresh(); setInterval(()=>refresh(false),2500);
+  </script>
+</body>
+</html>
